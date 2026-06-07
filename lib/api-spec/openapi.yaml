@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Movie Watchlist API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: movies
+    description: Movie watchlist operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,178 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /movies:
+    get:
+      operationId: listMovies
+      tags: [movies]
+      summary: List all movies in watchlist
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, watched, unwatched]
+        - name: genre
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of movies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Movie"
+    post:
+      operationId: addMovie
+      tags: [movies]
+      summary: Add a movie to watchlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MovieInput"
+      responses:
+        "201":
+          description: Movie added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Movie"
+
+  /movies/{id}:
+    get:
+      operationId: getMovie
+      tags: [movies]
+      summary: Get a single movie
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Movie details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Movie"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateMovie
+      tags: [movies]
+      summary: Update a movie
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MovieUpdate"
+      responses:
+        "200":
+          description: Updated movie
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Movie"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteMovie
+      tags: [movies]
+      summary: Remove a movie from watchlist
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /movies/{id}/watch:
+    patch:
+      operationId: toggleWatched
+      tags: [movies]
+      summary: Toggle watched status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchToggle"
+      responses:
+        "200":
+          description: Updated movie
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Movie"
+
+  /movies/stats:
+    get:
+      operationId: getStats
+      tags: [movies]
+      summary: Get watchlist statistics
+      responses:
+        "200":
+          description: Stats summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistStats"
+
+  /movies/genres:
+    get:
+      operationId: listGenres
+      tags: [movies]
+      summary: List all genres in use
+      responses:
+        "200":
+          description: List of genres
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  /movies/recent:
+    get:
+      operationId: getRecentlyWatched
+      tags: [movies]
+      summary: Get recently watched movies
+      responses:
+        "200":
+          description: Recently watched
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Movie"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +208,106 @@ components:
       required:
         - status
 
+    Movie:
+      type: object
+      required: [id, title, watched, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        year:
+          type: ["integer", "null"]
+        genre:
+          type: ["string", "null"]
+        director:
+          type: ["string", "null"]
+        posterUrl:
+          type: ["string", "null"]
+        rating:
+          type: ["integer", "null"]
+          description: User rating 1-5
+        notes:
+          type: ["string", "null"]
+        watched:
+          type: boolean
+        watchedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    MovieInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        year:
+          type: ["integer", "null"]
+        genre:
+          type: ["string", "null"]
+        director:
+          type: ["string", "null"]
+        posterUrl:
+          type: ["string", "null"]
+        rating:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        watched:
+          type: boolean
+
+    MovieUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        year:
+          type: ["integer", "null"]
+        genre:
+          type: ["string", "null"]
+        director:
+          type: ["string", "null"]
+        posterUrl:
+          type: ["string", "null"]
+        rating:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+
+    WatchToggle:
+      type: object
+      required: [watched]
+      properties:
+        watched:
+          type: boolean
+
+    WatchlistStats:
+      type: object
+      required: [total, watched, unwatched, averageRating]
+      properties:
+        total:
+          type: integer
+        watched:
+          type: integer
+        unwatched:
+          type: integer
+        averageRating:
+          type: ["number", "null"]
+        byGenre:
+          type: array
+          items:
+            $ref: "#/components/schemas/GenreCount"
+
+    GenreCount:
+      type: object
+      required: [genre, count]
+      properties:
+        genre:
+          type: string
+        count:
+          type: integer
